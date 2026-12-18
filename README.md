@@ -1,0 +1,72 @@
+# VIT · V Image Terminal
+
+VIT converts packed RGB or straight-alpha RGBA pixels into terminal glyphs and
+colors. It uses only the V standard library. VTK uses the clipped cell API for
+canvases. V3D uses the same sampling code for terminal output and animation.
+
+Keep the `vit` checkout beside the project that imports it, or put it on the V
+module search path. Run `make test` in this directory.
+
+## Print an RGB image
+
+```v
+import vit
+
+fn main() {
+	// Two columns, with red and blue above green and white.
+	rgb := [u8(255), 0, 0, 0, 0, 255, 0, 255, 0, 255, 255, 255]
+	print(vit.render(rgb, 2, 2, .blocks, color_depth: .ansi256)!)
+}
+```
+
+| Mode | Samples per cell | Colors |
+| --- | --- | --- |
+| `.ascii`, `.ascii_color`, `.ascii_background` | 1 × 2 | Monochrome, foreground, or foreground and background |
+| `.blocks`, `.blocks_gray` | 1 × 2 | RGB or grayscale half blocks |
+| `.braille`, `.braille_foreground`, `.braille_mono` | 2 × 4 | Two colors, dithered foreground, or monochrome |
+
+`render` returns newline-terminated rows. `raster_cells` returns a row-major
+array without ANSI escapes. Their `_scaled` variants take output dimensions
+in **pixels** from 1 to 4096. Use `mode.cell_size()` to convert a terminal size
+to pixel dimensions. Truecolor is the default.
+
+## Draw part of a canvas
+
+```v
+import vit
+
+fn main() {
+	pixels := [u8(255), 0, 0, 255, 0, 0, 255, 0]
+	image := vit.raster(pixels, 2, 1, .rgba8)!
+	view := image.grid(80, 24, .blocks, matte: 0x202020)!
+	row := view.row(10) or { return }
+	mut cells := []vit.RasterCell{len: 20, init: vit.RasterCell{glyph: `.`}}
+	row.draw(30, mut cells)
+	for cell in cells {
+		print(cell.glyph.str())
+	}
+}
+```
+
+`raster` borrows the pixel buffer. Update pixels in place between frames.
+`grid` takes the full destination size in **cells**. Read only the visible rows
+and columns with `row(y)` and `row.cell(x)`, or pass a slice to `row.draw`.
+All coordinates are zero-based. Fully transparent or out-of-range samples
+return `none` and leave existing cells untouched. Each cell has a rune and
+optional packed `0xRRGGBB` foreground and background colors.
+
+Nearest-neighbor scaling samples pixel centers by default. Use
+`sampling: .edge` to align samples to the top left as in VTK.
+
+## Animate a viewport
+
+Use `vit.fit(width, height, columns, rows)!` to center an image, assuming
+terminal cells are twice as tall as they are wide. Keep a `mut screen :=
+vit.Screen{}` and write the result of
+`screen.update_viewport(rgb, width, height, area, mode)!` each frame. It
+returns an empty string when nothing changed. Pass `text: []vit.Text` for
+ASCII overlays. Clear the old viewport and call `screen.invalidate()` when
+the terminal resizes.
+
+The renderer derives from the MIT-licensed STIV implementation in V3D and
+the alpha-aware image renderer in VTK. See [LICENSE](LICENSE).
