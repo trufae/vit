@@ -2,6 +2,10 @@ module vit_c
 
 import vit
 
+$if windows {
+	#include <windows.h>
+}
+
 @[export: 'vit_render']
 fn render(rgb &u8, length uint, width i32, height i32, mode i32, depth i32) &char {
 	return render_scaled(rgb, length, width, height, width, height, mode, depth)
