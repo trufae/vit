@@ -25,6 +25,7 @@ fn render_scaled(rgb &u8, length uint, width i32, height i32, out_width i32, out
 		size := text.len + 1
 		out := C.malloc(uint(size))
 		if !isnil(out) { vmemcpy(out, text.str, size) }
+		text.free()
 		return &char(out)
 	}
 }

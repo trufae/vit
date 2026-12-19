@@ -1,5 +1,7 @@
 V ?= v
+CFABRIC ?= cfabric
 BUILD_DIR ?= build
+CFABRIC_DIR = $(BUILD_DIR)/cfabric
 PREFIX ?= /usr/local
 DEST = $(DESTDIR)$(PREFIX)
 VERSION = $(shell sed -n "s/^[[:space:]]*version: '\([^']*\)'.*/\1/p" v.mod)
@@ -14,7 +16,7 @@ endif
 LIB = vit.dll
 PC_RPATH =
 EXE = .exe
-LIBFLAGS = -Wl,--exclude-all-symbols,--out-implib,"$(abspath $(BUILD_DIR))/libvit.dll.a"
+LIBFLAGS = -Wl,--exclude-all-symbols,--out-implib,"$(abspath $(@D))/libvit.dll.a"
 else ifeq ($(shell uname -s),Darwin)
 LIB = libvit.dylib
 LIBFLAGS = -Wl,-install_name,@rpath/$(LIB) -Wl,-exported_symbol,_vit_*
@@ -27,7 +29,7 @@ LIBFLAGS = -Wl,-soname,$(LIB),--version-script="$(abspath bindings/c/vit.map)"
 RPATH = -Wl,-rpath,'$$ORIGIN'
 endif
 
-.PHONY: all lib shared test test-lib test-shared install install-lib clean
+.PHONY: all lib shared cfabric test test-lib test-shared test-cfabric install install-lib clean
 all lib shared: $(BUILD_DIR)/$(LIB)
 
 $(BUILD_DIR)/$(LIB): $(LIB_SOURCES)
@@ -65,6 +67,26 @@ PYTHON ?= python3
 .PHONY: compare
 compare:
 	$(PYTHON) bench/compare.py --v "$(V)" --out "$(BUILD_DIR)/compare" $(COMPAREFLAGS)
+
+cfabric: $(CFABRIC_DIR)/$(LIB) $(CFABRIC_DIR)/vit-c-smoke$(EXE) \
+	$(CFABRIC_DIR)/demo$(EXE) $(CFABRIC_DIR)/rgb$(EXE) $(CFABRIC_DIR)/canvas$(EXE)
+
+$(CFABRIC_DIR)/$(LIB): $(LIB_SOURCES)
+	@mkdir -p "$(@D)"
+	$(CFABRIC) $(CFABRICFLAGS) -shared -o "$@" bindings/c $(LIBFLAGS)
+
+$(CFABRIC_DIR)/%$(EXE): examples/%.v $(V_SOURCES)
+	@mkdir -p "$(@D)"
+	$(CFABRIC) $(CFABRICFLAGS) --exe -o "$@" "$<"
+
+$(CFABRIC_DIR)/demo$(EXE): examples/demo.c
+$(CFABRIC_DIR)/vit-c-smoke$(EXE): tests/smoke.c
+$(CFABRIC_DIR)/demo$(EXE) $(CFABRIC_DIR)/vit-c-smoke$(EXE): include/vit.h $(CFABRIC_DIR)/$(LIB)
+	$(CFABRIC) $(CFABRICFLAGS) --exe -o "$@" -Iinclude "$(filter %.c,$^)" -L"$(@D)" -lvit $(RPATH)
+
+test-cfabric: cfabric
+	"$(CFABRIC_DIR)/vit-c-smoke$(EXE)"
+	@for test in *_test.v; do $(CFABRIC) $(CFABRICFLAGS) "$$test" || exit 1; done
 
 install install-lib: $(BUILD_DIR)/$(LIB)
 	install -d "$(DEST)/include" "$(DEST)/lib/pkgconfig"

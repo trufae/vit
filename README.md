@@ -22,12 +22,31 @@ No installation or linker flags are needed. Use a terminal at least 64 columns w
 Use `make examples` or `make -C examples` to build without running. The
 executables are in `build/` next to the library.
 
+## Build with CFabric
+
+Run `make cfabric` to build the shared library, the [C demo](examples/demo.c),
+the [RGB](examples/rgb.v) and [canvas](examples/canvas.v) examples, and the C
+smoke test in `build/cfabric/`. Run `make test-cfabric` to build them and run
+the C smoke test and V unit tests. The default `make` target still uses V.
+
+Use a CFabric build with both the C and V frontends and support for runtime
+strings in V shared libraries. CFabric finds the V standard library through
+`v env VROOT` by default. To build without `v` on `PATH`, point `VLIBROOT` at
+the standard library sources. You can also override the compiler path.
+
+```sh
+make cfabric CFABRIC=../cfabric/cfabric VLIBROOT=../v/vlib
+./build/cfabric/demo
+./build/cfabric/rgb
+./build/cfabric/canvas
+```
+
 ## Use from C
 
 Run `make lib` for the shared library, `make test-lib` for the C smoke test and
 `make install-lib PREFIX="$HOME/.local"` to install the library, [vit.h](include/vit.h)
-and `vit.pc`. Only the build requires V. On Windows use MinGW and keep the DLL
-on `PATH`.
+and `vit.pc`. C clients need only the installed files. On Windows use MinGW
+and keep the DLL on `PATH`.
 
 ```c
 #include <stdio.h>
