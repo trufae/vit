@@ -50,17 +50,24 @@ pub fn (depth ColorDepth) write_color(mut out strings.Builder, rgb u32, backgrou
 	write_encoded_color(mut out, color, depth, background)
 }
 
+// Each component and palette index fits in a byte. Format the digits once.
+const ansi_numbers = make_ansi_numbers()
+
+fn make_ansi_numbers() []string {
+	return []string{len: 256, init: index.str()}
+}
+
 fn write_encoded_color(mut out strings.Builder, color u32, depth ColorDepth, background bool) {
 	if depth == .ansi256 {
 		out.write_string(if background { '\x1b[48;5;' } else { '\x1b[38;5;' })
-		out.write_u_decimal(color)
+		out.write_string(ansi_numbers[color])
 	} else {
 		out.write_string(if background { '\x1b[48;2;' } else { '\x1b[38;2;' })
-		out.write_u_decimal((color >> 16) & 255)
+		out.write_string(ansi_numbers[(color >> 16) & 255])
 		out.write_u8(`;`)
-		out.write_u_decimal((color >> 8) & 255)
+		out.write_string(ansi_numbers[(color >> 8) & 255])
 		out.write_u8(`;`)
-		out.write_u_decimal(color & 255)
+		out.write_string(ansi_numbers[color & 255])
 	}
 	out.write_u8(`m`)
 }

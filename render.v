@@ -119,11 +119,11 @@ pub fn raster_cells_scaled(rgb []u8, width int, height int, output_width int, ou
 
 fn (g &Grid) cells() []RasterCell {
 	columns, rows := g.size()
-	mut result := []RasterCell{cap: columns * rows}
+	mut result := []RasterCell{len: columns * rows}
 	for y in 0 .. rows {
 		row := g.row(y) or { continue }
 		for x in 0 .. columns {
-			result << row.rgb_cell(x)
+			result[y * columns + x] = row.rgb_cell(x)
 		}
 	}
 	return result
@@ -132,7 +132,8 @@ fn (g &Grid) cells() []RasterCell {
 // RGB output has a fixed color layout per mode. Invisible foreground ink
 // is black so a change in its shade doesn't trigger an ANSI update.
 fn (row &Row) rgb_cell(x int) RasterCell {
-	cell := row.cell(x) or { return RasterCell{} }
+	column := i64(x) * row.grid.mode.cell_width()
+	cell := row.opaque_cell(column, row.grid.column(column))
 	if (row.grid.mode == .ascii_color && cell.glyph == ` `)
 		|| (row.grid.mode == .braille_foreground && cell.fg == none) {
 		return RasterCell{ glyph: cell.glyph, fg: u32(0) }

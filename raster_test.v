@@ -74,3 +74,28 @@ fn test_scaled_cells_use_the_same_samples_as_the_canvas() {
 		assert cells == expected
 	}
 }
+
+fn test_rgb_shortcut_matches_opaque_rgba() {
+	mut rgb := []u8{}
+	mut rgba := []u8{}
+	for i in 0 .. 35 {
+		color := [u8(11 * i), u8(67 * i), u8(53 * i)]
+		rgb << color
+		rgba << color
+		rgba << u8(255)
+	}
+	a := raster(rgb, 7, 5, .rgb8)!
+	b := raster(rgba, 7, 5, .rgba8)!
+	for mode in [Mode.blocks, .blocks_gray, .ascii, .ascii_color, .ascii_background, .braille,
+		.braille_foreground, .braille_mono] {
+		for sampling in [Sampling.center, .edge] {
+			left := a.grid(5, 3, mode, sampling: sampling)!
+			right := b.grid(5, 3, mode, sampling: sampling)!
+			for y in 0 .. 3 {
+				for x in 0 .. 5 {
+					assert left.row(y)?.cell(x)? == right.row(y)?.cell(x)?
+				}
+			}
+		}
+	}
+}

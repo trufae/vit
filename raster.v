@@ -142,6 +142,9 @@ pub fn (row &Row) cell(x int) ?RasterCell {
 	column := i64(x) * w
 	if x < 0 || column >= g.width { return none }
 	left := g.column(column)
+	if g.img.channels == 3 {
+		return row.opaque_cell(column, left)
+	}
 	if w == 1 {
 		return pair_cell(g.img.sample(row.offsets[0] + left), g.img.sample(row.offsets[1] + left), g.matte, g.mode)
 	}
@@ -159,7 +162,28 @@ pub fn (row &Row) cell(x int) ?RasterCell {
 		}
 	}
 	if !visible { return none }
-	return match g.mode {
+	return tile_cell(pixels, g.mode)
+}
+
+// The caller has already checked the column and the pixel format.
+fn (row &Row) opaque_cell(column i64, left int) RasterCell {
+	g := &row.grid
+	if g.mode.cell_width() == 1 {
+		return rgb_pair(g.img.rgb(row.offsets[0] + left), g.img.rgb(row.offsets[1] + left), g.mode)
+	}
+	right := if column + 1 < g.width { g.column(column + 1) } else { -1 }
+	mut pixels := [8][3]u8{}
+	for i in 0 .. row.count {
+		pixels[i * 2] = g.img.rgb(row.offsets[i] + left)
+		if right >= 0 {
+			pixels[i * 2 + 1] = g.img.rgb(row.offsets[i] + right)
+		}
+	}
+	return tile_cell(pixels, g.mode)
+}
+
+fn tile_cell(pixels [8][3]u8, mode Mode) RasterCell {
+	return match mode {
 		.braille { color_cell(pixels) }
 		.braille_foreground { foreground_cell(pixels) }
 		else { RasterCell{ glyph: rune(0x2800 + int(mono_cell(pixels))) } }
@@ -171,9 +195,14 @@ struct Sample {
 	alpha int
 }
 
+@[inline]
+fn (img &Raster) rgb(at int) [3]u8 {
+	return [img.pixels[at], img.pixels[at + 1], img.pixels[at + 2]]!
+}
+
 fn (img &Raster) sample(at int) Sample {
 	alpha := if img.channels == 4 { int(img.pixels[at + 3]) } else { 255 }
-	return Sample{[img.pixels[at], img.pixels[at + 1], img.pixels[at + 2]]!, alpha}
+	return Sample{img.rgb(at), alpha}
 }
 
 fn (sample Sample) composite(matte [3]u8) [3]u8 {
