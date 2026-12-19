@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIT · Terminal rendering comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 4vw;max-width:1450px;background:#121518;color:#ecf0f3;font:15px/1.5 system-ui,sans-serif}
+header,nav,footer,.captions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0} h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.04em} h2{font-size:19px}
+a,strong,button:hover{color:#8fe5c2} a{text-underline-offset:4px} p,footer,label{color:#aab5bf}
+nav{margin:22px 0;justify-content:start} label{display:grid;gap:5px;font-size:13px}
+select{font:inherit;font-size:15px;padding:7px 28px 7px 10px;border:1px solid #49515b;border-radius:5px;color:#f4f6fb;background:#202529}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(390px,1fr);gap:30px;align-items:start}
+figure{margin:0} .captions,table,output{font-variant-numeric:tabular-nums}
+.captions{margin-bottom:10px;font-weight:600}
+#stage{position:relative;overflow:hidden;border-radius:5px;--split:38%}
+img{width:100%;height:100%;display:block}
+#left{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#stage:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid white;box-shadow:0 0 5px #0005;pointer-events:none}
+input{width:100%;margin:12px 0 6px;accent-color:#8fe5c2}
+table{width:100%;border-collapse:collapse;font:14px/1.3 ui-monospace,monospace;margin:12px 0}
+th,td{text-align:right;border-bottom:1px solid #363e45;padding:10px 4px;white-space:nowrap}
+th{font-weight:500;color:#acb8c2}th:first-child{text-align:left}
+button{color:inherit;border:0;background:none;font:inherit;padding:0;cursor:pointer}
+tr.active{background:#1d3531}tr.active th,button[aria-pressed=true]{color:#8fe5c2;font-weight:bold}
+output{display:block;color:#cad3dd;margin:14px 0}
+#performance{margin-top:24px;overflow:auto}
+footer{font-size:13px;margin-top:24px;padding-top:16px;border-top:1px solid #363e45}
+@media(max-width:980px){main{grid-template-columns:1fr}section{overflow:auto}body{padding:20px 4vw}table{font-size:clamp(11px,2.7vw,15px)}}
+</style>
+<header><h1><strong>VIT</strong> / Terminal rendering comparison</h1><a href="scores.csv" download>Export scores ↓</a></header>
+<nav>
+<label>Source<select id="photo"></select></label>
+<label>Columns<select id="widths"></select></label>
+<label>Palette<select id="depth"><option value="truecolor">Truecolor</option><option value="ansi256">ANSI 256</option></select></label>
+<label>Sampling<select id="sampling"><option value="nearest">Nearest</option><option value="lanczos">Lanczos</option></select></label>
+<label>Left side<select id="reference"><option value="">Original</option></select></label>
+</nav>
+<main>
+<figure>
+<div class="captions"><span id="leftLabel"></span><strong id="rightLabel"></strong></div>
+<div id="stage"><img id="right" alt="Terminal rendering"><img id="left" alt="Reference"></div>
+<input type="range" id="split" min="0" max="100" value="38" aria-label="Comparison divider">
+<figcaption><p>Slide to compare. Choose a score to change the right side.</p>
+<output id="stats"></output>
+<a id="png" target="_blank">Full-size PNG ↗</a> &nbsp; <a id="ansi" download>ANSI frame ↓</a></figcaption>
+</figure>
+<section>
+<h2>Similarity to the original</h2>
+<table><thead id="heading"></thead><tbody id="results"></tbody></table>
+<p>RGB SSIM × 100. Higher scores indicate a closer match to the photo. Thin strokes on black score poorly even when the subject is recognizable.</p>
+</section>
+</main>
+<section id="performance">
+<h2 id="timingTitle"></h2>
+<p id="timingNote"></p>
+<table><thead id="timingHeader"></thead><tbody id="times"></tbody></table>
+</section>
+<footer>Terminus 8×16 · White on black · RGB comparison at source resolution · Lanczos preprocessing is untimed
+<a href="results.md">All tables ↗</a></footer>
+<script>
+const data = /*RESULTS*/;
+const el = id => document.getElementById(id);
+const values = key => [...new Set(data.map(row => row[key]))];
+const modes = values("mode"), widths = values("cols");
+for (const name of values("image")) el("photo").add(new Option(name,name));
+for (const width of widths) el("widths").add(new Option(width,width));
+for (const mode of modes) el("reference").add(new Option(mode,mode));
+el("widths").value = "96";
+let selected = "mosaic";
+el("heading").innerHTML = "<tr><th>Mode</th>" + widths.map(w => "<th>"+w+" cols</th>").join("") + "</tr>";
+function show() {
+  const cols = Number(el("widths").value), ref = el("reference").value;
+  const rows = data.filter(r => r.image === el("photo").value && r.sampling === el("sampling").value);
+  function get(mode, width) {
+    const depth = ["ascii","braille_mono"].includes(mode) ? "truecolor" : el("depth").value;
+    return rows.find(r => r.mode === mode && r.cols === width && r.depth === depth);
+  }
+  const current = get(selected,cols), left = ref && get(ref,cols);
+  const png = r => r.frame.replace(/\.ansi$/, ".png");
+  const caption = r => r.mode + " · " + r.ssim.toFixed(2) + "%";
+  el("stage").style.aspectRatio = current.cols + "/" + (2*current.rows);
+  el("left").src = left ? png(left) : current.original;
+  el("right").src = el("png").href = png(current);
+  el("leftLabel").textContent = left ? caption(left) : "Original";
+  el("rightLabel").textContent = caption(current);
+  el("ansi").href = current.frame;
+  const timing = current.render_ns ? " · " + (current.raster_ns/1000).toFixed(1) + " µs raster · " +
+    (current.render_ns/1000).toFixed(1) + " µs render" : "";
+  el("stats").textContent = cols + "×" + current.rows + " cells · " + (current.size/1024).toFixed(1) + " KiB" + timing;
+  el("results").replaceChildren();
+  el("performance").hidden = !current.render_ns;
+  const baseline = rows.some(r => r.baseline_render_ns);
+  el("timingTitle").textContent = "Performance · " + current.image + " · " + cols + "×" + current.rows;
+  el("timingNote").textContent = "Median ns per cell. Render includes ANSI encoding." +
+    (baseline ? " Negative changes mean less time than v0.1.0. Mosaic is new." : "");
+  const headings = ["Mode", "SSIM"];
+  for (const label of ["Raster", "Render"]) {
+    headings.push(...(baseline ? [label + " v0.1.0", label + " now", "Δ time"] : [label]));
+  }
+  el("timingHeader").innerHTML = "<tr>" + headings.map(h => "<th>"+h+"</th>").join("") + "</tr>";
+  el("times").replaceChildren();
+  for (const mode of [...modes].sort((a,b) => get(b,cols).ssim - get(a,cols).ssim)) {
+    const row = el("results").insertRow();
+    if (mode === selected) row.className = "active";
+    row.appendChild(document.createElement("th")).textContent = mode;
+    for (const w of widths) {
+      const button = document.createElement("button");
+      button.textContent = get(mode,w).ssim.toFixed(2) + "%";
+      button.setAttribute("aria-label", mode + " at " + w + " columns, " + button.textContent);
+      button.setAttribute("aria-pressed", mode === selected && cols === w);
+      button.onclick = () => { selected = mode; el("widths").value = w; show(); };
+      row.insertCell().appendChild(button);
+    }
+    const sample = get(mode,cols);
+    if (!sample.render_ns) continue;
+    const perf = el("times").insertRow();
+    perf.className = row.className;
+    perf.appendChild(document.createElement("th")).textContent = mode;
+    perf.insertCell().textContent = sample.ssim.toFixed(2) + "%";
+    const perCell = ns => ns ? (ns / (sample.cols * sample.rows)).toFixed(2) : "—";
+    for (const field of ["raster_ns","render_ns"]) {
+      const old = sample["baseline_"+field], now = sample[field];
+      if (baseline) perf.insertCell().textContent = perCell(old);
+      perf.insertCell().textContent = perCell(now);
+      if (baseline) perf.insertCell().textContent = old ? (100*(now/old - 1)).toFixed(1)+"%" : "—";
+    }
+  }
+}
+el("split").oninput = e => el("stage").style.setProperty("--split",e.target.value+"%");
+document.querySelectorAll("select").forEach(s => s.onchange = show);
+show();
+</script>
+</html>

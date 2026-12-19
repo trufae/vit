@@ -61,6 +61,10 @@ finer edges. Mosaic fits two mean colors to nine Unicode block shapes and
 extends partial tiles with the nearest edge pixels. For 96 columns and 32
 rows, pass 192 × 128 output pixels to `render_scaled` with `.mosaic`.
 
+See the [measured quality and speed tables](bench/RESULTS.md). Run
+[`make compare`](bench/README.md) to compare the original photos and actual
+ANSI output at 48, 96 and 192 columns in an interactive report.
+
 `render` returns newline-terminated rows. `raster_cells` returns a row-major
 array without ANSI escapes. Their `_scaled` variants take output dimensions
 in **pixels** from 1 to 4096. Use `mode.cell_size()` to convert a terminal size

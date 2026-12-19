@@ -42,6 +42,11 @@ test-lib test-shared: $(BUILD_DIR)/vit-c-smoke$(EXE)
 test: test-lib
 	$(V) test .
 
+PYTHON ?= python3
+.PHONY: compare
+compare:
+	$(PYTHON) bench/compare.py --v "$(V)" --out "$(BUILD_DIR)/compare" $(COMPAREFLAGS)
+
 install install-lib: $(BUILD_DIR)/$(LIB)
 	install -d "$(DEST)/include" "$(DEST)/lib/pkgconfig"
 	install -m 644 include/vit.h "$(DEST)/include"
