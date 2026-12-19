@@ -7,6 +7,21 @@ canvases. V3D uses the same sampling code for terminal output and animation.
 Keep the `vit` checkout beside the project that imports it, or put it on the V
 module search path. Run `make test` in this directory.
 
+## Run the examples
+
+Run `make -C examples run` from the repository root or `make run` inside
+`examples/`. This builds the local shared library and runs all three examples.
+No installation or linker flags are needed. Use a terminal at least 64 columns wide.
+
+| Command from the repository root | Output |
+| --- | --- |
+| `make run-demo` | [C sunset](examples/demo.c) rendered with two-color mosaic tiles |
+| `make run-canvas` | [Ringed planet](examples/canvas.v) clipped over a star field |
+| `make run-rgb` | [RGB gradient](examples/rgb.v) mapped to the 256-color palette |
+
+Use `make examples` or `make -C examples` to build without running. The
+executables are in `build/` next to the library.
+
 ## Use from C
 
 Run `make lib` for the shared library, `make test-lib` for the C smoke test and
@@ -72,21 +87,10 @@ to pixel dimensions. Truecolor is the default.
 
 ## Draw part of a canvas
 
-```v
-import vit
-
-fn main() {
-	pixels := [u8(255), 0, 0, 255, 0, 0, 255, 0]
-	image := vit.raster(pixels, 2, 1, .rgba8)!
-	view := image.grid(80, 24, .blocks, matte: 0x202020)!
-	row := view.row(10) or { return }
-	mut cells := []vit.RasterCell{len: 20, init: vit.RasterCell{glyph: `.`}}
-	row.draw(30, mut cells)
-	for cell in cells {
-		print(cell.glyph.str())
-	}
-}
-```
+The [canvas example](examples/canvas.v) draws the middle 64 columns of an
+80-column RGBA image over a star field. `row.draw` leaves the stars visible
+through transparent cells. When printing the resulting cells, apply both
+colors before writing the glyph. A space can represent a solid fill.
 
 `raster` borrows the pixel buffer. Update pixels in place between frames.
 `grid` takes the full destination size in **cells**. Read only the visible rows

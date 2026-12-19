@@ -3,6 +3,8 @@ BUILD_DIR ?= build
 PREFIX ?= /usr/local
 DEST = $(DESTDIR)$(PREFIX)
 VERSION = $(shell sed -n "s/^[[:space:]]*version: '\([^']*\)'.*/\1/p" v.mod)
+V_SOURCES = $(filter-out %_test.v,$(wildcard *.v)) v.mod Makefile
+LIB_SOURCES = $(V_SOURCES) $(wildcard bindings/c/*)
 
 PC_RPATH = -Wl,-rpath,$${libdir}
 ifeq ($(OS),Windows_NT)
@@ -28,13 +30,30 @@ endif
 .PHONY: all lib shared test test-lib test-shared install install-lib clean
 all lib shared: $(BUILD_DIR)/$(LIB)
 
-$(BUILD_DIR)/$(LIB): $(filter-out %_test.v,$(wildcard *.v bindings/c/*)) v.mod Makefile
+$(BUILD_DIR)/$(LIB): $(LIB_SOURCES)
 	@mkdir -p "$(@D)"
 	$(V) $(VFLAGS) -cc "$(CC)" -d no_segfault_handler $(GCFLAGS) -ldflags '$(LIBFLAGS)' -shared -o "$@" bindings/c
 
-$(BUILD_DIR)/vit-c-smoke$(EXE): tests/smoke.c include/vit.h $(BUILD_DIR)/$(LIB)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -Iinclude "$<" \
+$(BUILD_DIR)/demo$(EXE): examples/demo.c
+$(BUILD_DIR)/vit-c-smoke$(EXE): tests/smoke.c
+$(BUILD_DIR)/demo$(EXE) $(BUILD_DIR)/vit-c-smoke$(EXE): include/vit.h $(BUILD_DIR)/$(LIB)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -Iinclude "$(filter %.c,$^)" \
 		$(LDFLAGS) -L"$(BUILD_DIR)" -lvit $(RPATH) $(LDLIBS) -o "$@"
+
+.PHONY: examples run-examples run-demo run-canvas run-rgb
+examples: $(BUILD_DIR)/demo$(EXE) $(BUILD_DIR)/canvas$(EXE) $(BUILD_DIR)/rgb$(EXE)
+
+$(BUILD_DIR)/canvas$(EXE) $(BUILD_DIR)/rgb$(EXE): $(BUILD_DIR)/%$(EXE): examples/%.v $(V_SOURCES)
+	@mkdir -p "$(@D)"
+	$(V) $(VFLAGS) -o "$@" "$<"
+
+run-examples: examples
+	@"$(BUILD_DIR)/demo$(EXE)"
+	@"$(BUILD_DIR)/canvas$(EXE)"
+	@"$(BUILD_DIR)/rgb$(EXE)"
+
+run-demo run-canvas run-rgb: run-%: $(BUILD_DIR)/%$(EXE)
+	@"$<"
 
 test-lib test-shared: $(BUILD_DIR)/vit-c-smoke$(EXE)
 	"$<"
