@@ -19,6 +19,8 @@ LIBFLAGS = -Wl,-install_name,@rpath/$(LIB) -Wl,-exported_symbol,_vit_*
 RPATH = -Wl,-rpath,@loader_path
 else
 LIB = libvit.so
+# VIT runs on the main thread. Leave suspension signals to threaded libraries.
+GCFLAGS = -prod -d no_gc_threads
 LIBFLAGS = -Wl,-soname,$(LIB),--version-script="$(abspath bindings/c/vit.map)"
 RPATH = -Wl,-rpath,'$$ORIGIN'
 endif
@@ -28,7 +30,7 @@ all lib shared: $(BUILD_DIR)/$(LIB)
 
 $(BUILD_DIR)/$(LIB): $(filter-out %_test.v,$(wildcard *.v bindings/c/*)) v.mod Makefile
 	@mkdir -p "$(@D)"
-	$(V) $(VFLAGS) -cc "$(CC)" -d no_segfault_handler -ldflags '$(LIBFLAGS)' -shared -o "$@" bindings/c
+	$(V) $(VFLAGS) -cc "$(CC)" -d no_segfault_handler $(GCFLAGS) -ldflags '$(LIBFLAGS)' -shared -o "$@" bindings/c
 
 $(BUILD_DIR)/vit-c-smoke$(EXE): tests/smoke.c include/vit.h $(BUILD_DIR)/$(LIB)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -Iinclude "$<" \

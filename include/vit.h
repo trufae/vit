@@ -15,6 +15,7 @@ enum vit_mode {
 
 enum vit_color_depth { VIT_TRUECOLOR, VIT_ANSI256 };
 
+/* Use VIT from the program's main thread. */
 /* Borrow packed RGB8 for this call. Length must equal width * height * 3.
  * Dimensions are in pixels. Output dimensions range from 1 to 4096.
  * Returns newline-terminated UTF-8, or NULL for invalid input. */
