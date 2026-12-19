@@ -7,6 +7,36 @@ canvases. V3D uses the same sampling code for terminal output and animation.
 Keep the `vit` checkout beside the project that imports it, or put it on the V
 module search path. Run `make test` in this directory.
 
+## Use from C
+
+Run `make lib` for the shared library, `make test-lib` for the C smoke test and
+`make install-lib PREFIX="$HOME/.local"` to install the library, [vit.h](include/vit.h)
+and `vit.pc`. Only the build requires V. On Windows use MinGW and keep the DLL
+on `PATH`.
+
+```c
+#include <stdio.h>
+#include <vit.h>
+
+int main(void) {
+    const uint8_t rgb[] = {255, 0, 0, 0, 0, 255};
+    char *text = vit_render(rgb, sizeof rgb, 1, 2, VIT_BLOCKS, VIT_TRUECOLOR);
+    if (!text) return 1;
+    fputs(text, stdout);
+    vit_free(text);
+    return 0;
+}
+```
+
+```sh
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig:$PKG_CONFIG_PATH"
+cc demo.c $(pkg-config --cflags --libs vit) -o demo
+```
+
+Use `vit_render_scaled` to specify output dimensions in pixels. Both functions
+borrow packed RGB8 during the call. Each successful call returns a separate
+string owned by the caller. Call the C API on the main thread.
+
 ## Print an RGB image
 
 ```v
