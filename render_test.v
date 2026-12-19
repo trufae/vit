@@ -59,7 +59,7 @@ fn test_scaled_render_matches_nearest_neighbor_pixels_with_partial_cells() {
 		}
 	}
 	for mode in [Mode.braille, .braille_foreground, .braille_mono, .ascii, .ascii_color,
-		.ascii_background, .blocks, .blocks_gray] {
+		.ascii_background, .blocks, .blocks_gray, .mosaic] {
 		for depth in [ColorDepth.truecolor, .ansi256] {
 			expected := render(expanded, 5, 5, mode, color_depth: depth)!
 			assert render_scaled(source, 2, 2, 5, 5, mode, color_depth: depth)! == expected

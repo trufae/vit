@@ -41,7 +41,7 @@ fn test_alpha_changes_density_and_composites_only_visible_braille() {
 	assert braille.cell(0)?.bg? == 0x8080ff
 	empty := raster([u8(255), 255, 255, 0], 1, 1, .rgba8)!
 	for mode in [Mode.braille, .braille_mono, .braille_foreground, .blocks, .blocks_gray, .ascii,
-		.ascii_color, .ascii_background] {
+		.ascii_color, .ascii_background, .mosaic] {
 		assert empty.grid(1, 1, mode, matte: 0xffffff)!.row(0)?.cell(0) == none
 	}
 }
@@ -62,7 +62,7 @@ fn test_scaled_cells_use_the_same_samples_as_the_canvas() {
 	rgb := [u8(255), 12, 14, 111, 130, 100, 220, 240, 100, 250, 145, 175]
 	img := raster(rgb, 2, 2, .rgb8)!
 	for mode in [Mode.braille, .braille_mono, .braille_foreground, .blocks, .blocks_gray, .ascii,
-		.ascii_color, .ascii_background] {
+		.ascii_color, .ascii_background, .mosaic] {
 		w, h := mode.cell_size()
 		view := img.grid(5, 3, mode)!
 		expected := raster_cells_scaled(rgb, 2, 2, 5 * w, 3 * h, mode)!
@@ -87,7 +87,7 @@ fn test_rgb_shortcut_matches_opaque_rgba() {
 	a := raster(rgb, 7, 5, .rgb8)!
 	b := raster(rgba, 7, 5, .rgba8)!
 	for mode in [Mode.blocks, .blocks_gray, .ascii, .ascii_color, .ascii_background, .braille,
-		.braille_foreground, .braille_mono] {
+		.braille_foreground, .braille_mono, .mosaic] {
 		for sampling in [Sampling.center, .edge] {
 			left := a.grid(5, 3, mode, sampling: sampling)!
 			right := b.grid(5, 3, mode, sampling: sampling)!

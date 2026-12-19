@@ -17,5 +17,8 @@ int main(void) {
     assert(!vit_render(rgb, sizeof rgb, 1, 2, -1, VIT_TRUECOLOR));
     assert(!vit_render(rgb, sizeof rgb, 1, 2, VIT_BLOCKS, 2));
     assert(!vit_render_scaled(rgb, sizeof rgb, 1, 2, 4097, 1, VIT_BLOCKS, VIT_ANSI256));
+    char *mosaic = vit_render_scaled(rgb, sizeof rgb, 2, 1, 2, 4, VIT_MOSAIC, VIT_ANSI256);
+    assert(mosaic && !strcmp(mosaic, "\033[0m\033[38;5;196m\033[48;5;21m▌\033[0m\n"));
+    vit_free(mosaic);
     return 0;
 }

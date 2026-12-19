@@ -45,7 +45,7 @@ pub enum Sampling {
 pub struct GridOptions {
 pub:
 	sampling Sampling
-	matte    u32 // Background RGB for translucent blocks and two-color Braille.
+	matte    u32 // Background RGB for translucent blocks, mosaics and two-color Braille.
 }
 
 // Grid maps terminal cells to source pixels without allocating an output image.
@@ -73,7 +73,7 @@ pub fn (img &Raster) grid(columns int, rows int, mode Mode, options GridOptions)
 		height:   i64(rows) * 2 * scale
 		mode:     mode
 		sampling: options.sampling
-		matte:    if mode in [.blocks, .blocks_gray, .braille] {
+		matte:    if mode in [.blocks, .blocks_gray, .braille, .mosaic] {
 			[u8(bg >> 16), u8(bg >> 8), u8(bg)]!
 		} else {
 			[3]u8{}
@@ -179,11 +179,23 @@ fn (row &Row) opaque_cell(column i64, left int) RasterCell {
 			pixels[i * 2 + 1] = g.img.rgb(row.offsets[i] + right)
 		}
 	}
+	// Extend partial mosaics to the nearest edge. Braille pads missing dots with black.
+	if g.mode == .mosaic {
+		if right < 0 {
+			for i in 0 .. row.count {
+				pixels[i * 2 + 1] = pixels[i * 2]
+			}
+		}
+		for i in row.count * 2 .. 8 {
+			pixels[i] = pixels[i - 2]
+		}
+	}
 	return tile_cell(pixels, g.mode)
 }
 
 fn tile_cell(pixels [8][3]u8, mode Mode) RasterCell {
 	return match mode {
+		.mosaic { mosaic_cell(pixels) }
 		.braille { color_cell(pixels) }
 		.braille_foreground { foreground_cell(pixels) }
 		else { RasterCell{ glyph: rune(0x2800 + int(mono_cell(pixels))) } }

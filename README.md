@@ -54,6 +54,12 @@ fn main() {
 | `.ascii`, `.ascii_color`, `.ascii_background` | 1 × 2 | Monochrome, foreground, or foreground and background |
 | `.blocks`, `.blocks_gray` | 1 × 2 | RGB or grayscale half blocks |
 | `.braille`, `.braille_foreground`, `.braille_mono` | 2 × 4 | Two colors, dithered foreground, or monochrome |
+| `.mosaic` | 2 × 4 | Two colors fitted to the best half block, quadrant, diagonal or quarter-height block |
+
+Use `.blocks` for fast color output or `.mosaic` (`VIT_MOSAIC` in C) for
+finer edges. Mosaic fits two mean colors to nine Unicode block shapes and
+extends partial tiles with the nearest edge pixels. For 96 columns and 32
+rows, pass 192 × 128 output pixels to `render_scaled` with `.mosaic`.
 
 `render` returns newline-terminated rows. `raster_cells` returns a row-major
 array without ANSI escapes. Their `_scaled` variants take output dimensions

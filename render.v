@@ -5,7 +5,7 @@ import strings
 const reset = '\x1b[0m'
 const max_scaled_dimension = 4096
 
-// render converts packed RGB8 to terminal text. Braille cells cover 2×4 pixels.
+// render converts packed RGB8 to terminal text. Braille and mosaic cells cover 2×4 pixels.
 // ASCII and half-block cells cover 1×2 pixels. Rows end with a newline.
 pub fn render(rgb []u8, width int, height int, mode Mode, options RenderOptions) !string {
 	return render_raster(rgb, width, height, width, height, mode, options)
